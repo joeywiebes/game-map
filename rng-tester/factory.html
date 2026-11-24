@@ -1,0 +1,153 @@
+
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Factories</title>
+    <link rel="stylesheet" href="factory.css">
+    <script src="factory.js" defer></script>
+</head>
+<body>
+
+    <header>
+        <h1>Factory System</h1>
+        <a href="index.html" class="back-button">Back to RNG</a>
+    </header>
+
+    <main>
+
+        <section class="factory-section">
+            <h2>Your Factories</h2>
+            <p class="section-description">
+                Place your factories in the available slots to receive bonuses.
+            </p>
+
+            <div id="factory-slots">
+
+                <div class="factory-slot unlocked" data-slot="1">
+                    <span class="slot-number">Slot 1</span>
+                    <div class="slot-content">
+                        <p>Empty Slot</p>
+                        <button class="place-factory" data-slot="1">
+                            Place Factory
+                        </button>
+                    </div>
+                </div>
+
+                <div class="factory-slot locked" data-slot="2">
+                    <span class="slot-number">Slot 2</span>
+                    <div class="slot-content">
+                        <p>Locked</p>
+                        <span class="lock-icon">🔒</span>
+                    </div>
+                </div>
+
+                <div class="factory-slot locked" data-slot="3">
+                    <span class="slot-number">Slot 3</span>
+                    <div class="slot-content">
+                        <p>Locked</p>
+                        <span class="lock-icon">🔒</span>
+                    </div>
+                </div>
+
+                <div class="factory-slot locked" data-slot="4">
+                    <span class="slot-number">Slot 4</span>
+                    <div class="slot-content">
+                        <p>Locked</p>
+                        <span class="lock-icon">🔒</span>
+                    </div>
+                </div>
+
+                <div class="factory-slot locked" data-slot="5">
+                    <span class="slot-number">Slot 5</span>
+                    <div class="slot-content">
+                        <p>Locked</p>
+                        <span class="lock-icon">🔒</span>
+                    </div>
+                </div>
+
+                <div class="factory-slot locked" data-slot="6">
+                    <span class="slot-number">Slot 6</span>
+                    <div class="slot-content">
+                        <p>Locked</p>
+                        <span class="lock-icon">🔒</span>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <section class="owned-section">
+            <h2>Your Collection</h2>
+            <p class="section-description">
+                These are all the factories you own.
+            </p>
+
+            <div id="owned-factories">
+                <p class="empty-message">You don't own any factories yet.</p>
+            </div>
+        </section>
+
+        <section class="shop-section">
+            <button id="open-factory-shop">
+                Factory Shop
+            </button>
+        </section>
+
+    </main>
+
+    <div id="factory-shop-overlay">
+
+        <div class="factory-shop-window">
+
+            <button id="close-factory-shop">X</button>
+
+            <h2>Factory Shop</h2>
+            <p>Buy capsules to obtain random factories!</p>
+
+            
+<div id="factory-capsules">
+
+    <div class="capsule">
+        <h3>Common Capsule</h3>
+        <p>Contains common factories.</p>
+        <p class="capsule-cost">Cost: Common x10</p>
+        <button class="buy-capsule" data-capsule="Common">
+            Buy Capsule
+        </button>
+    </div>
+
+    <div class="capsule">
+        <h3>Rare Capsule</h3>
+        <p>Contains better factories.</p>
+        <p class="capsule-cost">Cost: Common x10</p>
+        <button class="buy-capsule" data-capsule="Rare">
+            Buy Capsule
+        </button>
+    </div>
+
+    <div class="capsule">
+        <h3>Epic Capsule</h3>
+        <p>Contains powerful factories.</p>
+        <p class="capsule-cost">Cost: Common x10</p>
+        <button class="buy-capsule" data-capsule="Epic">
+            Buy Capsule
+        </button>
+    </div>
+
+    <div class="capsule">
+        <h3>Legendary Capsule</h3>
+        <p>Contains the strongest factories.</p>
+        <p class="capsule-cost">Cost: Common x10</p>
+        <button class="buy-capsule" data-capsule="Legendary">
+            Buy Capsule
+        </button>
+    </div>
+
+</div>
+        </div>
+
+
+</body>
+</html>

@@ -1,7 +1,14 @@
+
 let luckPotions = 0;
 let luck = 1;
 let rollSpeedBoostEnd = 0;
-
+let factoryCapsules = {
+    Common: 0,
+    Rare: 0,
+    Epic: 0,
+    Legendary: 0
+};
+let ownedFactories = [];
 let baseLuck = 1;
 let luckUpgradeLevel = 0;
 let luckBoostEnd = 0;
@@ -9,6 +16,7 @@ let potionDuration = 5 * 60 * 1000;
 let rollSpeedLevel = 0;
 let totalRolls = 0;
 let pirateShopTokens = 0;
+let rollspeedPotions = 0;
 
 let rollsByRarity = {
     "Common": [],
@@ -30,18 +38,110 @@ let rollsByRarity = {
     "The rarity": [],
 };
 
+const factoryTypes = {
+    factory: "Factory",
+    clover: "Clover Factory",
+    number: "Number Factory",
+    fourLeaved: "Four-leaved Factory",
+    thunder: "Thunder Factory",
+    circuit: "Circuit Factory",
+    potion: "Potion Factory"
+};
+
+const capsuleChances = {
+    Common: {
+        factory: 50,
+        clover: 10,
+        number: 10,
+        fourLeaved: 7.5,
+        thunder: 7.5,
+        circuit: 10,
+        potion: 5
+    }
+};
+
+function saveGameData() {
+    const gameData = {
+        luckPotions: luckPotions,
+        rollspeedPotions: rollspeedPotions,
+        luck: luck,
+        baseLuck: baseLuck,
+        luckUpgradeLevel: luckUpgradeLevel,
+        luckBoostEnd: luckBoostEnd,
+        rollSpeedLevel: rollSpeedLevel,
+        rollSpeedBoostEnd: rollSpeedBoostEnd,
+        totalRolls: totalRolls,
+        pirateShopTokens: pirateShopTokens,
+        rollsByRarity: rollsByRarity,
+        autoRollUnlocked: autoRollUnlocked,
+        factoryCapsules: factoryCapsules,
+        ownedFactories: ownedFactories,
+    };
+
+    localStorage.setItem("rngSave", JSON.stringify(gameData));
+}
+
+function loadGameData() {
+    const savedData = localStorage.getItem("rngSave");
+
+    if (!savedData) return;
+
+    const gameData = JSON.parse(savedData);
+
+    luckPotions = gameData.luckPotions ?? 0;
+    rollspeedPotions = gameData.rollspeedPotions ?? 0;
+    luck = gameData.luck ?? 1;
+    baseLuck = gameData.baseLuck ?? 1;
+    luckUpgradeLevel = gameData.luckUpgradeLevel ?? 0;
+    luckBoostEnd = gameData.luckBoostEnd ?? 0;
+    rollSpeedLevel = gameData.rollSpeedLevel ?? 0;
+    rollSpeedBoostEnd = gameData.rollSpeedBoostEnd ?? 0;
+    totalRolls = gameData.totalRolls ?? 0;
+    pirateShopTokens = gameData.pirateShopTokens ?? 0;
+    autoRollUnlocked = gameData.autoRollUnlocked ?? false;
+
+    if (gameData.rollsByRarity) {
+        for (let rarityName in rollsByRarity) {
+            if (Array.isArray(gameData.rollsByRarity[rarityName])) {
+                rollsByRarity[rarityName] = gameData.rollsByRarity[rarityName];
+            }
+        }
+    }
+
+    factoryCapsules = gameData.factoryCapsules ?? {
+        Common: 0,
+        Rare: 0,
+        Epic: 0,
+        Legendary: 0
+    };
+
+    ownedFactories = Array.isArray(gameData.ownedFactories)
+        ? gameData.ownedFactories
+        : [];
+
+    // Verlopen Luck Boost controleren
+    if (luckBoostEnd <= Date.now()) {
+        luckBoostEnd = 0;
+        luck = baseLuck;
+    }
+
+    // Verlopen Roll Speed Boost controleren
+    if (rollSpeedBoostEnd <= Date.now()) {
+        rollSpeedBoostEnd = 0;
+    }
+}
+
 let selectedRarity = null;
 let autoRollUnlocked = false;
 
 // Roll button + raritys
-
 document.getElementById("knop").addEventListener("click", function() {
 
-if (Math.random() < 1 / 100000) {
-    pirateShopTokens++;
-    updateInventory();
-    showTokenAlert();
-}
+    if (Math.random() < 1 / 135500) {
+        pirateShopTokens++;
+        updateInventory();
+        showTokenAlert();
+    }
 
     let knop = document.getElementById("knop");
 
@@ -56,8 +156,8 @@ if (Math.random() < 1 / 100000) {
 
     totalRolls++;
 
-document.getElementById("roll-count").textContent =
-    "Total Rolls: " + totalRolls;
+    document.getElementById("roll-count").textContent =
+        "Total Rolls: " + totalRolls;
 
     let randomGetal = Math.floor(
         -Math.log(1 - Math.random()) * 12 * luck
@@ -127,13 +227,13 @@ document.getElementById("roll-count").textContent =
         rarity.style.color = "#2d2315";
     }
     else if (randomGetal <= 5000) {
-        rarity.textContent = "Impossible"
-        rarity.style.color = "rgba(133, 57, 123, 0.99)"
+        rarity.textContent = "Impossible";
+        rarity.style.color = "rgba(133, 57, 123, 0.99)";
     }
-else {
-    rarity.textContent = "The rarity";
-    rarity.classList.add("rainbow-text");
-}
+    else {
+        rarity.textContent = "The rarity";
+        rarity.classList.add("rainbow-text");
+    }
 
     rollsByRarity[rarity.textContent].push(randomGetal);
 
@@ -141,7 +241,6 @@ else {
     updateShop();
 
     // Potion chances
-
     let potionChance;
 
     if (randomGetal > 5000) {
@@ -151,29 +250,30 @@ else {
         potionChance = 0.001;
     }
     else if (randomGetal > 2500) {
-        potionChance = 0.05
+        potionChance = 0.05;
     }
     else {
         potionChance = 0.0005;
     }
 
-if (Math.random() < potionChance) {
-    luckPotions++;
-    updateInventory();
-    showPotionAlert();
-}
+    if (Math.random() < potionChance) {
+        luckPotions++;
+        updateInventory();
+        showPotionAlert();
+    }
 
-if (Math.random() < potionChance) {
-    rollspeedPotions++;
-    updateInventory();
-    showRollspeedAlert();
-}
+    if (Math.random() < potionChance) {
+        rollspeedPotions++;
+        updateInventory();
+        showRollspeedAlert();
+    }
+
+    saveGameData();
 });
 
 let potionAlertTimeout;
 
 function showPotionAlert() {
-
     let alert = document.getElementById("potion-alert");
 
     alert.classList.add("show");
@@ -186,15 +286,12 @@ function showPotionAlert() {
 }
 
 // Rarity inventory
-
 function updateRarityInventory() {
-
     let buttons = document.getElementById("rarity-buttons");
 
     buttons.innerHTML = "";
 
     for (let rarityName in rollsByRarity) {
-
         let button = document.createElement("button");
 
         button.classList.add("rarity-button");
@@ -203,11 +300,8 @@ function updateRarityInventory() {
             rarityName + " (" + rollsByRarity[rarityName].length + ")";
 
         button.addEventListener("click", function() {
-
             selectedRarity = rarityName;
-
             showRarityRolls();
-
         });
 
         buttons.appendChild(button);
@@ -215,7 +309,6 @@ function updateRarityInventory() {
 }
 
 function showRarityRolls() {
-
     let display = document.getElementById("rarity-rolls");
 
     if (selectedRarity === display.dataset.rarity) {
@@ -235,13 +328,10 @@ function showRarityRolls() {
     let rolls = rollsByRarity[selectedRarity];
 
     if (rolls.length === 0) {
-
         let message = document.createElement("p");
         message.textContent = "You haven't rolled this rarity yet!";
         display.appendChild(message);
-
     } else {
-
         let rollContainer = document.createElement("div");
         rollContainer.classList.add("roll-container");
 
@@ -252,7 +342,6 @@ function showRarityRolls() {
         }
 
         for (let number in counts) {
-
             let roll = document.createElement("span");
             roll.classList.add("roll-number");
 
@@ -269,8 +358,7 @@ function showRarityRolls() {
     }
 }
 
-// Inventory (MAAK HIER ITEMS AAN MET COUNT)
-
+// Inventory
 function updateInventory() {
     document.getElementById("potion-count").textContent =
         "Luck Potion x" + luckPotions;
@@ -281,18 +369,19 @@ function updateInventory() {
     document.getElementById("use-potion").disabled =
         luckPotions <= 0;
 
-        document.getElementById("rollspeed-count").textContent =
-    "Roll Speed Potion x" + rollspeedPotions;
+    document.getElementById("rollspeed-count").textContent =
+        "Roll Speed Potion x" + rollspeedPotions;
 
-        document.getElementById("token-count").textContent =
-    "Pirate Shop Token x" + pirateShopTokens;
+    document.getElementById("token-count").textContent =
+        "Pirate Shop Token x" + pirateShopTokens;
 
     document.getElementById("rollspeed-potion").disabled =
-    rollspeedPotions <= 0;
+        rollspeedPotions <= 0;
+
+    saveGameData();
 }
 
 document.getElementById("use-potion").addEventListener("click", function() {
-
     if (luckPotions > 0) {
         luckPotions--;
 
@@ -310,12 +399,11 @@ document.getElementById("use-potion").addEventListener("click", function() {
         updateLuckTimer();
     }
 
+    saveGameData();
 });
 
 document.getElementById("rollspeed-potion").addEventListener("click", function() {
-
     if (rollspeedPotions > 0) {
-
         rollspeedPotions--;
 
         let now = Date.now();
@@ -327,14 +415,13 @@ document.getElementById("rollspeed-potion").addEventListener("click", function()
         }
 
         refreshAutoRollInterval();
-
         updateInventory();
     }
 
+    saveGameData();
 });
 
 function refreshAutoRollInterval() {
-
     if (!autoRoll) {
         return;
     }
@@ -344,19 +431,15 @@ function refreshAutoRollInterval() {
     autoRollInterval = setInterval(function() {
         document.getElementById("knop").click();
     }, getRollDelay() + 50);
-
 }
 
 // Luck timer
-
 function updateLuckTimer() {
-
     let timer = document.getElementById("luck-timer");
 
     let remaining = luckBoostEnd - Date.now();
 
     if (remaining <= 0) {
-
         if (luckBoostEnd !== 0) {
             luckBoostEnd = 0;
             luck = baseLuck;
@@ -377,30 +460,22 @@ function updateLuckTimer() {
 setInterval(updateLuckTimer, 1000);
 
 document.addEventListener("keydown", function(event) {
-
     if (event.code === "Space") {
         event.preventDefault();
-
         document.getElementById("knop").click();
     }
-
 });
 
 function updateRollSpeedTimer() {
-
     if (rollSpeedBoostEnd > 0 && Date.now() >= rollSpeedBoostEnd) {
-
         rollSpeedBoostEnd = 0;
-
         refreshAutoRollInterval();
     }
-
 }
 
 setInterval(updateRollSpeedTimer, 1000);
 
 // Upgrades
-
 let luckUpgrades = [
     {
         name: "Luck I",
@@ -482,7 +557,6 @@ let luckUpgrades = [
 ];
 
 // Roll speed
-
 let rollSpeedUpgrades = [
     {
         name: "Roll Speed I",
@@ -524,7 +598,7 @@ let rollSpeedUpgrades = [
         costs: {
             "Apex": 10,
             "Common": 2500,
-            "Insane": 1
+            "Insanity": 1
         }
     }
 ];
@@ -540,9 +614,7 @@ function getRollDelay() {
 }
 
 // Upgrade shop
-
 function updateShop() {
-
     let shop = document.getElementById("shop-upgrades");
     shop.innerHTML = "";
 
@@ -550,9 +622,7 @@ function updateShop() {
     upgradeContainer.classList.add("upgrade-container");
 
     // Luck upgrades
-
     if (luckUpgradeLevel < luckUpgrades.length) {
-
         let upgrade = luckUpgrades[luckUpgradeLevel];
 
         let upgradeItem = document.createElement("div");
@@ -570,7 +640,6 @@ function updateShop() {
         let enoughRarities = true;
 
         for (let rarityName in upgrade.costs) {
-
             let required = upgrade.costs[rarityName];
             let available = rollsByRarity[rarityName].length;
 
@@ -592,9 +661,7 @@ function updateShop() {
 
         upgradeItem.appendChild(buyButton);
         upgradeContainer.appendChild(upgradeItem);
-
     } else {
-
         let luckDone = document.createElement("div");
         luckDone.classList.add("upgrade-item");
 
@@ -606,9 +673,7 @@ function updateShop() {
     }
 
     // Auto Roll upgrade
-
     if (!autoRollUnlocked) {
-
         let autoUpgrade = document.createElement("div");
         autoUpgrade.classList.add("upgrade-item");
 
@@ -630,7 +695,6 @@ function updateShop() {
         let enoughRarities = true;
 
         for (let rarityName in costs) {
-
             let required = costs[rarityName];
             let available = rollsByRarity[rarityName].length;
 
@@ -652,9 +716,7 @@ function updateShop() {
 
         autoUpgrade.appendChild(buyButton);
         upgradeContainer.appendChild(autoUpgrade);
-
     } else {
-
         let unlockedItem = document.createElement("div");
         unlockedItem.classList.add("upgrade-item");
 
@@ -666,66 +728,60 @@ function updateShop() {
     }
 
     // Roll Speed upgrade
+    if (rollSpeedLevel < rollSpeedUpgrades.length) {
+        let upgrade = rollSpeedUpgrades[rollSpeedLevel];
 
-if (rollSpeedLevel < rollSpeedUpgrades.length) {
+        let speedUpgrade = document.createElement("div");
+        speedUpgrade.classList.add("upgrade-item");
 
-    let upgrade = rollSpeedUpgrades[rollSpeedLevel];
+        let title = document.createElement("h3");
+        title.textContent = upgrade.name;
 
-    let speedUpgrade = document.createElement("div");
-    speedUpgrade.classList.add("upgrade-item");
+        let effect = document.createElement("p");
+        effect.textContent = "Roll delay: " + getRollDelay() + " ms";
 
-    let title = document.createElement("h3");
-    title.textContent = upgrade.name;
+        speedUpgrade.appendChild(title);
+        speedUpgrade.appendChild(effect);
 
-    let effect = document.createElement("p");
-    effect.textContent = "Roll delay: " + getRollDelay() + " ms";
+        let enoughRarities = true;
 
-    speedUpgrade.appendChild(title);
-    speedUpgrade.appendChild(effect);
+        for (let rarityName in upgrade.costs) {
+            let required = upgrade.costs[rarityName];
+            let available = rollsByRarity[rarityName].length;
 
-    let enoughRarities = true;
+            let costText = document.createElement("p");
+            costText.textContent = rarityName + ": " + available + " / " + required;
 
-    for (let rarityName in upgrade.costs) {
+            speedUpgrade.appendChild(costText);
 
-        let required = upgrade.costs[rarityName];
-        let available = rollsByRarity[rarityName].length;
-
-        let costText = document.createElement("p");
-        costText.textContent = rarityName + ": " + available + " / " + required;
-
-        speedUpgrade.appendChild(costText);
-
-        if (available < required) {
-            enoughRarities = false;
+            if (available < required) {
+                enoughRarities = false;
+            }
         }
+
+        let buyButton = document.createElement("button");
+
+        buyButton.textContent = "Buy Roll Speed";
+        buyButton.disabled = !enoughRarities;
+        buyButton.addEventListener("click", buyRollSpeedUpgrade);
+
+        speedUpgrade.appendChild(buyButton);
+        upgradeContainer.appendChild(speedUpgrade);
+    } else {
+        let completed = document.createElement("div");
+        completed.classList.add("upgrade-item");
+
+        let completedText = document.createElement("h3");
+        completedText.textContent = "Max Roll Speed!";
+
+        completed.appendChild(completedText);
+        upgradeContainer.appendChild(completed);
     }
-
-    let buyButton = document.createElement("button");
-
-    buyButton.textContent = "Buy Roll Speed";
-    buyButton.disabled = !enoughRarities;
-    buyButton.addEventListener("click", buyRollSpeedUpgrade);
-
-    speedUpgrade.appendChild(buyButton);
-    upgradeContainer.appendChild(speedUpgrade);
-
-} else {
-
-    let completed = document.createElement("div");
-    completed.classList.add("upgrade-item");
-
-    let completedText = document.createElement("h3");
-    completedText.textContent = "Max Roll Speed!";
-
-    completed.appendChild(completedText);
-    upgradeContainer.appendChild(completed);
-}
 
     shop.appendChild(upgradeContainer);
 }
 
 function buyLuckUpgrade() {
-
     if (luckUpgradeLevel >= luckUpgrades.length) {
         return;
     }
@@ -733,14 +789,12 @@ function buyLuckUpgrade() {
     let upgrade = luckUpgrades[luckUpgradeLevel];
 
     for (let rarityName in upgrade.costs) {
-
         if (rollsByRarity[rarityName].length < upgrade.costs[rarityName]) {
             return;
         }
     }
 
     for (let rarityName in upgrade.costs) {
-
         rollsByRarity[rarityName].splice(
             0,
             upgrade.costs[rarityName]
@@ -761,10 +815,10 @@ function buyLuckUpgrade() {
     }
 
     updateShop();
+    saveGameData();
 }
 
 function buyAutoRollUpgrade() {
-
     let costs = {
         "Exotic": 25,
         "Secret": 5,
@@ -772,25 +826,20 @@ function buyAutoRollUpgrade() {
     };
 
     // Controleren of je genoeg rarities hebt
-
     for (let rarityName in costs) {
-
         if (rollsByRarity[rarityName].length < costs[rarityName]) {
             return;
         }
     }
 
     // Rarities betalen
-
     for (let rarityName in costs) {
-
         rollsByRarity[rarityName].splice(0, costs[rarityName]);
     }
 
     autoRollUnlocked = true;
 
     // Auto Roll-knop vrijgeven
-
     document.getElementById("auto-roll").disabled = false;
 
     updateRarityInventory();
@@ -801,6 +850,7 @@ function buyAutoRollUpgrade() {
     }
 
     updateShop();
+    saveGameData();
 }
 
 document.getElementById("open-shop").addEventListener("click", function() {
@@ -813,7 +863,6 @@ document.getElementById("close-shop").addEventListener("click", function() {
 });
 
 function buyRollSpeedUpgrade() {
-
     if (rollSpeedLevel >= rollSpeedUpgrades.length) {
         return;
     }
@@ -821,14 +870,12 @@ function buyRollSpeedUpgrade() {
     let upgrade = rollSpeedUpgrades[rollSpeedLevel];
 
     for (let rarityName in upgrade.costs) {
-
         if (rollsByRarity[rarityName].length < upgrade.costs[rarityName]) {
             return;
         }
     }
 
     for (let rarityName in upgrade.costs) {
-
         rollsByRarity[rarityName].splice(
             0,
             upgrade.costs[rarityName]
@@ -845,10 +892,10 @@ function buyRollSpeedUpgrade() {
     }
 
     // Auto Roll snelheid aanpassen als deze actief is
-
-refreshAutoRollInterval();
+    refreshAutoRollInterval();
 
     updateShop();
+    saveGameData();
 }
 
 updateShop();
@@ -857,9 +904,7 @@ let autoRoll = false;
 let autoRollInterval;
 
 // Auto roll
-
 document.getElementById("auto-roll").addEventListener("click", function() {
-
     if (!autoRollUnlocked) {
         return;
     }
@@ -870,16 +915,13 @@ document.getElementById("auto-roll").addEventListener("click", function() {
     let autoButton = document.getElementById("auto-roll");
 
     if (autoRoll) {
-
         rollButton.classList.add("auto-active");
         autoButton.classList.add("active");
 
-autoRollInterval = setInterval(function() {
-    rollButton.click();
-}, getRollDelay() + 50);
-
+        autoRollInterval = setInterval(function() {
+            rollButton.click();
+        }, getRollDelay() + 50);
     } else {
-
         rollButton.classList.remove("auto-active");
         autoButton.classList.remove("active");
 
@@ -916,6 +958,100 @@ function showTokenAlert() {
         alert.classList.remove("show");
     }, 5000);
 }
+
+// Capsules openen
+function openCapsule(capsuleType) {
+    if (!Object.prototype.hasOwnProperty.call(factoryCapsules, capsuleType)) return;
+
+    if (factoryCapsules[capsuleType] <= 0) {
+        return;
+    }
+
+    const chances = capsuleChances[capsuleType];
+
+    if (!chances) {
+        alert("This capsule is not available yet!");
+        return;
+    }
+
+    factoryCapsules[capsuleType]--;
+
+    let randomNumber = Math.random() * 100;
+    let chanceTotal = 0;
+    let selectedFactory = null;
+
+    for (let factory in chances) {
+        chanceTotal += chances[factory];
+
+        if (randomNumber < chanceTotal) {
+            selectedFactory = factory;
+            break;
+        }
+    }
+
+    if (!selectedFactory) {
+        factoryCapsules[capsuleType]++;
+        return;
+    }
+
+    ownedFactories.push(selectedFactory);
+
+    updateCapsuleInventory();
+    saveGameData();
+
+    alert("You got a " + factoryTypes[selectedFactory] + "!");
+}
+
+// Save data laden bij het openen van de pagina
+loadGameData();
+
+updateInventory();
+updateRarityInventory();
+updateCapsuleInventory();
+updateShop();
+updateLuckTimer();
+
+document.getElementById("roll-count").textContent =
+    "Total Rolls: " + totalRolls;
+
+document.getElementById("auto-roll").disabled = !autoRollUnlocked;
+
+// Capsule inventory
+function updateCapsuleInventory() {
+    const inventory = document.getElementById("capsule-inventory");
+    if (!inventory) return;
+
+    inventory.innerHTML = `
+        <button class="capsule-card common" data-capsule="Common">
+            <h4>Common</h4>
+            <p>x${factoryCapsules.Common}</p>
+        </button>
+
+        <button class="capsule-card rare" data-capsule="Rare">
+            <h4>Rare</h4>
+            <p>x${factoryCapsules.Rare}</p>
+        </button>
+
+        <button class="capsule-card epic" data-capsule="Epic">
+            <h4>Epic</h4>
+            <p>x${factoryCapsules.Epic}</p>
+        </button>
+
+        <button class="capsule-card legendary" data-capsule="Legendary">
+            <h4>Legendary</h4>
+            <p>x${factoryCapsules.Legendary}</p>
+        </button>
+    `;
+
+    inventory.querySelectorAll(".capsule-card").forEach(function(button) {
+        button.disabled = factoryCapsules[button.dataset.capsule] <= 0;
+
+        button.addEventListener("click", function() {
+            openCapsule(button.dataset.capsule);
+        });
+    });
+}
+
 
     // let mythicalKans = Math.random() < 0.1;
 
